@@ -1,0 +1,20 @@
+apiVersion: v1
+data:
+  DATABASE_URL: postgres://chirpstack_test:chirpstack_test@postgres/chirpstack_test?sslmode=disable
+  MQTT_BROKER_HOST: mosquitto
+  POSTGRESQL_HOST: postgres
+  REDIS_HOST: redis
+  TEST_AMQP_URL: amqp://guest:guest@rabbitmq:5672
+  TEST_KAFKA_BROKER: kafka:9092
+  TEST_MOSQUITTO_SERVER: tcp://mosquitto:1883/
+  TEST_POSTGRESQL_DSN: postgres://chirpstack_test:chirpstack_test@postgres/chirpstack_test?sslmode=disable
+  TEST_REDIS_URL: redis://redis/1
+kind: ConfigMap
+metadata:
+  annotations:
+    katenary.v3/compose-hash: efc22c168e11cf198507cb4cbaa8462364e49fc5
+    katenary.v3/version: master
+  labels:
+    {{- include "chirpstack.labels" . | nindent 4 }}
+    katenary.v3/component: chirpstack
+  name: '{{ include "chirpstack.fullname" . }}-chirpstack'

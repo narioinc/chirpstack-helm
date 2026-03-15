@@ -1,0 +1,117 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    katenary.v3/compose-hash: efc22c168e11cf198507cb4cbaa8462364e49fc5
+    katenary.v3/version: master
+  labels:
+    {{- include "chirpstack.labels" . | nindent 4 }}
+    katenary.v3/component: chirpstack
+  name: '{{ include "chirpstack.fullname" . }}-chirpstack'
+spec:
+  replicas: {{ .Values.chirpstack.replicas }}
+  selector:
+    matchLabels:
+      {{- include "chirpstack.selectorLabels" . | nindent 6 }}
+      katenary.v3/component: chirpstack
+  strategy: {}
+  template:
+    metadata:
+      labels:
+        {{- include "chirpstack.selectorLabels" . | nindent 8 }}
+        katenary.v3/component: chirpstack
+    spec:
+      containers:
+      - envFrom:
+        - configMapRef:
+            name: '{{ include "chirpstack.fullname" . }}-chirpstack'
+        image: '{{ tpl .Values.chirpstack.repository.image $ }}:{{ tpl .Values.chirpstack.repository.tag $ | default "latest" }}'
+        imagePullPolicy: {{ .Values.chirpstack.imagePullPolicy }}
+        name: chirpstack
+        ports:
+        - containerPort: 8080
+          name: http-alt
+        {{- if .Values.chirpstack.resources }}
+        resources:
+          {{ .Values.chirpstack.resources | toYaml | nindent 10 }}
+        {{- end }}
+      {{- if .Values.pullSecrets }}
+      imagePullSecrets:
+      {{- .Values.pullSecrets | toYaml | nindent 6 }}
+      {{- end }}
+      initContainers:
+      - command:
+        - /bin/sh
+        - -c
+        - |-
+          until nc -z {{ include "chirpstack.fullname" . }}-kafka 9092; do
+            sleep 1;
+          done
+        image: busybox:latest
+        name: wait-for-kafka
+        {{- if .Values.chirpstack.resources }}
+        resources:
+          {{ .Values.chirpstack.resources | toYaml | nindent 10 }}
+        {{- end }}
+      - command:
+        - /bin/sh
+        - -c
+        - |-
+          until nc -z {{ include "chirpstack.fullname" . }}-postgres 5432; do
+            sleep 1;
+          done
+        image: busybox:latest
+        name: wait-for-postgres
+        {{- if .Values.chirpstack.resources }}
+        resources:
+          {{ .Values.chirpstack.resources | toYaml | nindent 10 }}
+        {{- end }}
+      - command:
+        - /bin/sh
+        - -c
+        - |-
+          until nc -z {{ include "chirpstack.fullname" . }}-redis 6379; do
+            sleep 1;
+          done
+        image: busybox:latest
+        name: wait-for-redis
+        {{- if .Values.chirpstack.resources }}
+        resources:
+          {{ .Values.chirpstack.resources | toYaml | nindent 10 }}
+        {{- end }}
+      - command:
+        - /bin/sh
+        - -c
+        - |-
+          until nc -z {{ include "chirpstack.fullname" . }}-mosquitto 1883; do
+            sleep 1;
+          done
+        image: busybox:latest
+        name: wait-for-mosquitto
+        {{- if .Values.chirpstack.resources }}
+        resources:
+          {{ .Values.chirpstack.resources | toYaml | nindent 10 }}
+        {{- end }}
+      - command:
+        - /bin/sh
+        - -c
+        - |-
+          until nc -z {{ include "chirpstack.fullname" . }}-rabbitmq 15672; do
+            sleep 1;
+          done
+          until nc -z {{ include "chirpstack.fullname" . }}-rabbitmq 5672; do
+            sleep 1;
+          done
+        image: busybox:latest
+        name: wait-for-rabbitmq
+        {{- if .Values.chirpstack.resources }}
+        resources:
+          {{ .Values.chirpstack.resources | toYaml | nindent 10 }}
+        {{- end }}
+      {{- if .Values.chirpstack.nodeSelector }}
+      nodeSelector:
+        {{- .Values.chirpstack.nodeSelector | toYaml | nindent 8 }}
+      {{- end }}
+      {{- if ne .Values.chirpstack.serviceAccount "" }}
+      serviceAccountName: {{ .Values.chirpstack.serviceAccount | quote }}
+      {{- end }}

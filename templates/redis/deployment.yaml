@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    katenary.v3/compose-hash: efc22c168e11cf198507cb4cbaa8462364e49fc5
+    katenary.v3/version: master
+  labels:
+    {{- include "chirpstack.labels" . | nindent 4 }}
+    katenary.v3/component: redis
+  name: '{{ include "chirpstack.fullname" . }}-redis'
+spec:
+  replicas: {{ .Values.redis.replicas }}
+  selector:
+    matchLabels:
+      {{- include "chirpstack.selectorLabels" . | nindent 6 }}
+      katenary.v3/component: redis
+  strategy: {}
+  template:
+    metadata:
+      labels:
+        {{- include "chirpstack.selectorLabels" . | nindent 8 }}
+        katenary.v3/component: redis
+    spec:
+      containers:
+      - image: '{{ tpl .Values.redis.repository.image $ }}:{{ tpl .Values.redis.repository.tag $ | default "latest" }}'
+        imagePullPolicy: {{ .Values.redis.imagePullPolicy }}
+        name: redis
+        ports:
+        - containerPort: 6379
+          name: redis
+        {{- if .Values.redis.resources }}
+        resources:
+          {{ .Values.redis.resources | toYaml | nindent 10 }}
+        {{- end }}
+      {{- if .Values.pullSecrets }}
+      imagePullSecrets:
+      {{- .Values.pullSecrets | toYaml | nindent 6 }}
+      {{- end }}
+      {{- if .Values.redis.nodeSelector }}
+      nodeSelector:
+        {{- .Values.redis.nodeSelector | toYaml | nindent 8 }}
+      {{- end }}
+      {{- if ne .Values.redis.serviceAccount "" }}
+      serviceAccountName: {{ .Values.redis.serviceAccount | quote }}
+      {{- end }}

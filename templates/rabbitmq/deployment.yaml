@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    katenary.v3/compose-hash: efc22c168e11cf198507cb4cbaa8462364e49fc5
+    katenary.v3/version: master
+  labels:
+    {{- include "chirpstack.labels" . | nindent 4 }}
+    katenary.v3/component: rabbitmq
+  name: '{{ include "chirpstack.fullname" . }}-rabbitmq'
+spec:
+  replicas: {{ .Values.rabbitmq.replicas }}
+  selector:
+    matchLabels:
+      {{- include "chirpstack.selectorLabels" . | nindent 6 }}
+      katenary.v3/component: rabbitmq
+  strategy: {}
+  template:
+    metadata:
+      labels:
+        {{- include "chirpstack.selectorLabels" . | nindent 8 }}
+        katenary.v3/component: rabbitmq
+    spec:
+      containers:
+      - image: '{{ tpl .Values.rabbitmq.repository.image $ }}:{{ tpl .Values.rabbitmq.repository.tag $ | default "latest" }}'
+        imagePullPolicy: {{ .Values.rabbitmq.imagePullPolicy }}
+        name: rabbitmq
+        ports:
+        - containerPort: 15672
+          name: port-15672
+        - containerPort: 5672
+          name: amqp
+        {{- if .Values.rabbitmq.resources }}
+        resources:
+          {{ .Values.rabbitmq.resources | toYaml | nindent 10 }}
+        {{- end }}
+      {{- if .Values.pullSecrets }}
+      imagePullSecrets:
+      {{- .Values.pullSecrets | toYaml | nindent 6 }}
+      {{- end }}
+      {{- if .Values.rabbitmq.nodeSelector }}
+      nodeSelector:
+        {{- .Values.rabbitmq.nodeSelector | toYaml | nindent 8 }}
+      {{- end }}
+      {{- if ne .Values.rabbitmq.serviceAccount "" }}
+      serviceAccountName: {{ .Values.rabbitmq.serviceAccount | quote }}
+      {{- end }}

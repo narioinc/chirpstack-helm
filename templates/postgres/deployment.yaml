@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    katenary.v3/compose-hash: efc22c168e11cf198507cb4cbaa8462364e49fc5
+    katenary.v3/version: master
+  labels:
+    {{- include "chirpstack.labels" . | nindent 4 }}
+    katenary.v3/component: postgres
+  name: '{{ include "chirpstack.fullname" . }}-postgres'
+spec:
+  replicas: {{ .Values.postgres.replicas }}
+  selector:
+    matchLabels:
+      {{- include "chirpstack.selectorLabels" . | nindent 6 }}
+      katenary.v3/component: postgres
+  strategy: {}
+  template:
+    metadata:
+      labels:
+        {{- include "chirpstack.selectorLabels" . | nindent 8 }}
+        katenary.v3/component: postgres
+    spec:
+      containers:
+      - envFrom:
+        - configMapRef:
+            name: '{{ include "chirpstack.fullname" . }}-postgres'
+        image: '{{ tpl .Values.postgres.repository.image $ }}:{{ tpl .Values.postgres.repository.tag $ | default "latest" }}'
+        imagePullPolicy: {{ .Values.postgres.imagePullPolicy }}
+        name: postgres
+        ports:
+        - containerPort: 5432
+          name: postgresql
+        {{- if .Values.postgres.resources }}
+        resources:
+          {{ .Values.postgres.resources | toYaml | nindent 10 }}
+        {{- end }}
+      {{- if .Values.pullSecrets }}
+      imagePullSecrets:
+      {{- .Values.pullSecrets | toYaml | nindent 6 }}
+      {{- end }}
+      {{- if .Values.postgres.nodeSelector }}
+      nodeSelector:
+        {{- .Values.postgres.nodeSelector | toYaml | nindent 8 }}
+      {{- end }}
+      {{- if ne .Values.postgres.serviceAccount "" }}
+      serviceAccountName: {{ .Values.postgres.serviceAccount | quote }}
+      {{- end }}

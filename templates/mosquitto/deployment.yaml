@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    katenary.v3/compose-hash: efc22c168e11cf198507cb4cbaa8462364e49fc5
+    katenary.v3/version: master
+  labels:
+    {{- include "chirpstack.labels" . | nindent 4 }}
+    katenary.v3/component: mosquitto
+  name: '{{ include "chirpstack.fullname" . }}-mosquitto'
+spec:
+  replicas: {{ .Values.mosquitto.replicas }}
+  selector:
+    matchLabels:
+      {{- include "chirpstack.selectorLabels" . | nindent 6 }}
+      katenary.v3/component: mosquitto
+  strategy: {}
+  template:
+    metadata:
+      labels:
+        {{- include "chirpstack.selectorLabels" . | nindent 8 }}
+        katenary.v3/component: mosquitto
+    spec:
+      containers:
+      - image: '{{ tpl .Values.mosquitto.repository.image $ }}:{{ tpl .Values.mosquitto.repository.tag $ | default "latest" }}'
+        imagePullPolicy: {{ .Values.mosquitto.imagePullPolicy }}
+        name: mosquitto
+        ports:
+        - containerPort: 1883
+          name: port-1883
+        {{- if .Values.mosquitto.resources }}
+        resources:
+          {{ .Values.mosquitto.resources | toYaml | nindent 10 }}
+        {{- end }}
+      {{- if .Values.pullSecrets }}
+      imagePullSecrets:
+      {{- .Values.pullSecrets | toYaml | nindent 6 }}
+      {{- end }}
+      {{- if .Values.mosquitto.nodeSelector }}
+      nodeSelector:
+        {{- .Values.mosquitto.nodeSelector | toYaml | nindent 8 }}
+      {{- end }}
+      {{- if ne .Values.mosquitto.serviceAccount "" }}
+      serviceAccountName: {{ .Values.mosquitto.serviceAccount | quote }}
+      {{- end }}

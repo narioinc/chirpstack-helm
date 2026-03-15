@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    katenary.v3/compose-hash: efc22c168e11cf198507cb4cbaa8462364e49fc5
+    katenary.v3/version: master
+  labels:
+    {{- include "chirpstack.labels" . | nindent 4 }}
+    katenary.v3/component: kafka
+  name: '{{ include "chirpstack.fullname" . }}-kafka'
+spec:
+  replicas: {{ .Values.kafka.replicas }}
+  selector:
+    matchLabels:
+      {{- include "chirpstack.selectorLabels" . | nindent 6 }}
+      katenary.v3/component: kafka
+  strategy: {}
+  template:
+    metadata:
+      labels:
+        {{- include "chirpstack.selectorLabels" . | nindent 8 }}
+        katenary.v3/component: kafka
+    spec:
+      containers:
+      - image: '{{ tpl .Values.kafka.repository.image $ }}:{{ tpl .Values.kafka.repository.tag $ | default "latest" }}'
+        imagePullPolicy: {{ .Values.kafka.imagePullPolicy }}
+        name: kafka
+        ports:
+        - containerPort: 9092
+          name: port-9092
+        {{- if .Values.kafka.resources }}
+        resources:
+          {{ .Values.kafka.resources | toYaml | nindent 10 }}
+        {{- end }}
+      {{- if .Values.pullSecrets }}
+      imagePullSecrets:
+      {{- .Values.pullSecrets | toYaml | nindent 6 }}
+      {{- end }}
+      {{- if .Values.kafka.nodeSelector }}
+      nodeSelector:
+        {{- .Values.kafka.nodeSelector | toYaml | nindent 8 }}
+      {{- end }}
+      {{- if ne .Values.kafka.serviceAccount "" }}
+      serviceAccountName: {{ .Values.kafka.serviceAccount | quote }}
+      {{- end }}
